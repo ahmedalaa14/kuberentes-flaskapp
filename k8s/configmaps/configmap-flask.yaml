@@ -2,7 +2,7 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: flask-config
-  namespace: flask-app
+  namespace: flaskapp
 data:
   MYSQL_DATABASE_HOST: "db-service"
   MYSQL_DATABASE_DB: "mydatabase"
