@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mysql-config
+  namespace: flaskapp
+data:
+  MYSQL_DATABASE_DB: "mydatabase"
