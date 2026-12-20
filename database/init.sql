@@ -1,0 +1,11 @@
+CREATE DATABASE IF NOT EXISTS mydatabase;
+
+USE mydatabase;
+
+CREATE TABLE IF NOT EXISTS items (
+    id INT AUTOINCREMENT PRIMARY KEY,
+    name VARCHAR(255) NOT NULL,
+
+);
+
+INSERT INTO items(name) VALUES ('K8S')
