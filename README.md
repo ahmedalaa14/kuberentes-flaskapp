@@ -65,9 +65,28 @@ Check that the pods and service endpoints are ready:
 
 ```bash
 kubectl get pods,services,endpoints -n flaskapp
+kubectl rollout status deployment/flask-deployment -n flaskapp
+kubectl rollout status statefulset/mysql -n flaskapp
 ```
 
 Expected: two ready Flask pods, one ready MySQL pod, and endpoints listed for `flask-nodeport-service` and `db-service`.
+
+## Configuration
+
+| Resource | Purpose |
+| --- | --- |
+| `k8s/configmaps/configmap-flask.yaml` | Flask database host, database name, and username |
+| `k8s/configmaps/configmap-database.yaml` | MySQL database name |
+| `k8s/secrets/mysql-secret.yaml` | Development root and application database passwords |
+| `k8s/storage/pv.yaml` | Optional host-path PersistentVolume example |
+| `k8s/networkploicy.yaml` | Allows MySQL ingress only from pods labeled `app=flaskapp-pod` |
+
+The workloads read their database settings from `flask-config`, `mysql-config`, and `mysql-secret`. After changing a ConfigMap or Secret, recreate the affected pods so they receive the updated environment variables:
+
+```bash
+kubectl rollout restart deployment/flask-deployment -n flaskapp
+kubectl rollout restart statefulset/mysql -n flaskapp
+```
 
 ## Open and test the app
 
@@ -94,6 +113,44 @@ curl -i http://<MINIKUBE_IP>:32707/
 curl -i http://<MINIKUBE_IP>:32707/health
 ```
 
+## Scaling and persistence
+
+Scale the stateless Flask Deployment independently of MySQL:
+
+```bash
+kubectl scale deployment/flask-deployment --replicas=3 -n flaskapp
+kubectl get pods -n flaskapp -l app=flaskapp-pod
+```
+
+MySQL uses a StatefulSet volumeClaimTemplate named `mysql-storage`. A pod restart preserves data when the underlying PersistentVolumeClaim remains present:
+
+```bash
+kubectl get pvc -n flaskapp
+kubectl delete pod/mysql-0 -n flaskapp
+kubectl rollout status statefulset/mysql -n flaskapp
+```
+
+Each call to `/` inserts a row. You can use repeated requests and then inspect the pod logs or exec into MySQL to confirm that the row count persists across restarts:
+
+```bash
+kubectl exec -n flaskapp statefulset/mysql -- \
+  bash -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" mydatabase -e "SELECT COUNT(*) FROM items;"'
+```
+
+## Remove the deployment
+
+Delete the namespace to remove the namespaced application resources:
+
+```bash
+kubectl delete namespace flaskapp
+```
+
+To stop the local cluster while retaining it for later use:
+
+```bash
+minikube stop
+```
+
 ## Troubleshooting
 
 ### `ErrImageNeverPull` or `ErrImagePull`
@@ -114,6 +171,7 @@ kubectl rollout restart deployment/flask-deployment -n flaskapp
 kubectl rollout restart statefulset/mysql -n flaskapp
 kubectl get pods -n flaskapp -w
 ```
+
 
 ### Service manifest reports unknown fields under `metadata`
 
